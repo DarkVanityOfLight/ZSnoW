@@ -17,6 +17,7 @@ color: u32 = 0xFFFFFF,
 const OptionError = error{
     InvalidScale,
     InvalidSpeed,
+    InvalidColor,
 };
 
 pub fn parseCli(ctx: CommandContext) !Self {
@@ -43,6 +44,16 @@ pub fn parseCli(ctx: CommandContext) !Self {
     }
 
     const color_s = ctx.flag("color", []const u8);
+    if (color_s.len != 6) {
+        std.log.err("Color must be exactly six hexadecimal digits (RRGGBB)", .{});
+        return OptionError.InvalidColor;
+    }
+    for (color_s) |digit| {
+        if (!std.ascii.isHex(digit)) {
+            std.log.err("Color must be exactly six hexadecimal digits (RRGGBB)", .{});
+            return OptionError.InvalidColor;
+        }
+    }
     const color = try std.fmt.parseInt(u32, color_s, 16);
 
     return .{
@@ -102,7 +113,7 @@ pub fn cliSetup(io: std.Io, gpa: std.mem.Allocator, stdin: *std.Io.Reader, stdou
 
     try root.addFlag(.{
         .name = "color",
-        .description = "Flake color",
+        .description = "Flake color as six hexadecimal digits (RRGGBB)",
         .type = .String,
         .default_value = .{ .String = "FFFFFF" },
     });

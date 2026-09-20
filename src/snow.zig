@@ -151,7 +151,7 @@ test "rendering scales positions and patterns and clips at logical edges" {
         const pixels = try std.testing.allocator.alloc(u32, width * 3 * scale);
         defer std.testing.allocator.free(pixels);
         @memset(pixels, 0x12345678);
-        try renderFlakes(&array, pixels, width, scale);
+        try renderFlakes(&array, pixels, width, scale, 0xFFFFFF);
         for (pixels, 0..) |pixel, i| {
             const logical_x = (i % width) / scale;
             const logical_y = (i / width) / scale;
