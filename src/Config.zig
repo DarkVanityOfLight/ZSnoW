@@ -39,7 +39,7 @@ pub fn parseCli(ctx: CommandContext) !Self {
         return OptionError.InvalidSpeed;
     }
 
-    const nParticles = ctx.flag("nParticles", usize);
+    const nParticles = ctx.flag("particles", usize);
 
     const scale = ctx.flag("scale", usize);
     if (scale == 0) {
@@ -87,8 +87,8 @@ pub fn cliSetup(io: std.Io, gpa: std.mem.Allocator, stdin: *std.Io.Reader, stdou
     const root = try zli.Command.init(
         init_options,
         .{
-            .name = "ZsnoW",
-            .description = "Xsnow on Wayland",
+            .name = "zsnow",
+            .description = "Animated snow and rain for Wayland",
             .version = .{ .major = 0, .minor = 1, .patch = 0, .pre = null, .build = null },
         },
         execFn,
@@ -96,42 +96,42 @@ pub fn cliSetup(io: std.Io, gpa: std.mem.Allocator, stdin: *std.Io.Reader, stdou
 
     try root.addFlag(.{
         .name = "ignore",
-        .description = "Ignore an output, comma separated values OUT-1,OUT-2 ...",
+        .description = "Comma-separated output names to ignore (OUT-1,OUT-2)",
         .type = .String,
         .default_value = .{ .String = "" },
     });
 
     try root.addFlag(.{
         .name = "speed",
-        .description = "Particle speed multiplier as float",
+        .description = "Particle speed multiplier (positive number)",
         .type = .String,
         .default_value = .{ .String = "1.0" },
     });
 
     try root.addFlag(.{
-        .name = "nParticles",
-        .description = "Set the number of flakes simulated at the same time at most",
+        .name = "particles",
+        .description = "Maximum number of particles per output",
         .type = .Int,
         .default_value = .{ .Int = 200 },
     });
 
     try root.addFlag(.{
         .name = "scale",
-        .description = "Flake size multiplier",
+        .description = "Snowflake size multiplier (integer >= 1; snow only)",
         .type = .Int,
         .default_value = .{ .Int = 1 },
     });
 
     try root.addFlag(.{
         .name = "color",
-        .description = "Flake color as six hexadecimal digits (RRGGBB)",
+        .description = "Particle color as six hexadecimal digits (RRGGBB)",
         .type = .String,
         .default_value = .{ .String = "FFFFFF" },
     });
 
     try root.addFlag(.{
         .name = "type",
-        .description = "Particle Type snow | rain",
+        .description = "Particle type: snow or rain",
         .type = .String,
         .default_value = .{ .String = "snow" },
     });

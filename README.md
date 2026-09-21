@@ -29,6 +29,27 @@ but I think some lower versions might be also supported try it out yourself and 
 ## Customization
 You can easily add more/remove flake patterns or adjust scales in `src/flakes/flake.zig`.
 
+## Usage
+
+Run `zsnow` for snow, or select rain with `zsnow --type rain`.
+
+```sh
+zsnow --type rain --particles 400 --speed 1.5 --color AACCFF
+zsnow --type snow --particles 150 --scale 2 --ignore DP-1,HDMI-A-1
+```
+
+| Option | Description | Default |
+|--------|-------------|---------|
+| `--type` | Particle type: `snow` or `rain` | `snow` |
+| `--particles` | Maximum number of particles per output | `200` |
+| `--speed` | Positive particle speed multiplier | `1.0` |
+| `--scale` | Snowflake size multiplier, integer >= 1 (snow only) | `1` |
+| `--color` | Particle color as six hexadecimal digits (`RRGGBB`) | `FFFFFF` |
+| `--ignore` | Comma-separated output names to ignore | None |
+
+Use `zsnow --help` for help. The particle-count flag is now `--particles`,
+replacing `--nFlakes` and the intermediate `--nParticles` name.
+
 ## Compiling
 To build the project, you need the Zig compiler and a Wayland development environment installed. Here's how to get started:
 
