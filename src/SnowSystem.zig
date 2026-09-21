@@ -1,14 +1,8 @@
 const snow = @import("snow.zig");
 const std = @import("std");
+const Settings = @import("ParticleSystem.zig").Settings;
 
 const Self = @This();
-
-pub const Settings = struct {
-    speed: f32 = 1.0,
-    nFlakes: usize = 200,
-    scale: usize = 1,
-    color: u32 = 0xFFFFFF,
-};
 
 flakes: snow.FlakeArray,
 prng: std.Random.DefaultPrng,
@@ -18,8 +12,8 @@ settings: Settings,
 
 pub fn init(alloc: std.mem.Allocator, io: std.Io, settings: Settings) !Self {
     return .{
-        .flakes = try snow.FlakeArray.initCapacity(alloc, settings.nFlakes),
-        .missing_flakes = settings.nFlakes,
+        .flakes = try snow.FlakeArray.initCapacity(alloc, settings.nParticles),
+        .missing_flakes = settings.nParticles,
         .prng = std.Random.DefaultPrng.init(blk: {
             var seed: u64 = undefined;
             io.random(std.mem.asBytes(&seed));
@@ -31,7 +25,7 @@ pub fn init(alloc: std.mem.Allocator, io: std.Io, settings: Settings) !Self {
 }
 
 pub fn resetFlakes(self: *Self) void {
-    self.resetFlakesTo(self.settings.nFlakes);
+    self.resetFlakesTo(self.settings.nParticles);
 }
 
 fn resetFlakesTo(self: *Self, to: usize) void {

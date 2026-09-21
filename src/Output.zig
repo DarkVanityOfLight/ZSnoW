@@ -1,4 +1,6 @@
 const std = @import("std");
+const ParticleSystem = @import("ParticleSystem.zig").ParticleSystem;
+const ParticleSettings = @import("ParticleSystem.zig").Settings;
 const SnowSystem = @import("SnowSystem.zig");
 
 const LayerSurface = @import("LayerSurface.zig");
@@ -15,7 +17,7 @@ scale: i32 = 1,
 name: ?[]const u8 = null,
 running: bool = true,
 
-snowSystem: SnowSystem,
+particleSystem: ParticleSystem,
 layer_surface: ?LayerSurface = null,
 alloc: std.mem.Allocator,
 
@@ -23,11 +25,11 @@ alloc: std.mem.Allocator,
 io: std.Io,
 shm: *wl.Shm,
 
-pub fn init(alloc: std.mem.Allocator, io: std.Io, wl_output: *wl.Output, name: u32, shm: *wl.Shm, snowSettings: SnowSystem.Settings) !Self {
+pub fn init(alloc: std.mem.Allocator, io: std.Io, wl_output: *wl.Output, name: u32, shm: *wl.Shm, particleSystem: ParticleSystem) !Self {
     return .{
         .wl_output = wl_output,
         .uname = name,
-        .snowSystem = try SnowSystem.init(alloc, io, snowSettings),
+        .particleSystem = particleSystem,
         .alloc = alloc,
         .io = io,
         .shm = shm,
@@ -67,5 +69,5 @@ pub fn deinit(self: *Self) void {
 
     self.wl_output.release();
 
-    self.snowSystem.deinit();
+    self.particleSystem.deinit();
 }

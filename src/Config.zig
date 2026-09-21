@@ -2,22 +2,26 @@ const std = @import("std");
 
 const zli = @import("zli");
 const CommandContext = @import("zli").CommandContext;
-const SnowSettings = @import("SnowSystem.zig").Settings;
+const ParticleSettings = @import("ParticleSystem.zig").Settings;
 
 const ExecFn = *const fn (ctx: CommandContext) anyerror!void;
 
 const Self = @This();
 
+pub const ParticleType = enum { snow, rain };
+
 ignored_outputs: std.mem.TokenIterator(u8, .scalar),
 speed_multiplier: f32,
-nFlakes: usize = 200,
+nParticles: usize = 200,
 scale: usize = 1,
 color: u32 = 0xFFFFFF,
+t: ParticleType = .snow,
 
 const OptionError = error{
     InvalidScale,
     InvalidSpeed,
     InvalidColor,
+    InvalidParticle,
 };
 
 pub fn parseCli(ctx: CommandContext) !Self {
@@ -35,7 +39,7 @@ pub fn parseCli(ctx: CommandContext) !Self {
         return OptionError.InvalidSpeed;
     }
 
-    const nFlakes = ctx.flag("nFlakes", usize);
+    const nParticles = ctx.flag("nParticles", usize);
 
     const scale = ctx.flag("scale", usize);
     if (scale == 0) {
@@ -56,12 +60,19 @@ pub fn parseCli(ctx: CommandContext) !Self {
     }
     const color = try std.fmt.parseInt(u32, color_s, 16);
 
+    const type_s = ctx.flag("type", []const u8);
+    const t = std.meta.stringToEnum(ParticleType, type_s) orelse {
+        std.log.err("Invalid particle type, must be 'snow' or 'rain'", .{});
+        return OptionError.InvalidParticle;
+    };
+
     return .{
         .ignored_outputs = outputs,
         .speed_multiplier = speed_multiplier,
-        .nFlakes = nFlakes,
+        .nParticles = nParticles,
         .scale = scale,
         .color = color,
+        .t = t,
     };
 }
 
@@ -98,7 +109,7 @@ pub fn cliSetup(io: std.Io, gpa: std.mem.Allocator, stdin: *std.Io.Reader, stdou
     });
 
     try root.addFlag(.{
-        .name = "nFlakes",
+        .name = "nParticles",
         .description = "Set the number of flakes simulated at the same time at most",
         .type = .Int,
         .default_value = .{ .Int = 200 },
@@ -118,14 +129,21 @@ pub fn cliSetup(io: std.Io, gpa: std.mem.Allocator, stdin: *std.Io.Reader, stdou
         .default_value = .{ .String = "FFFFFF" },
     });
 
+    try root.addFlag(.{
+        .name = "type",
+        .description = "Particle Type snow | rain",
+        .type = .String,
+        .default_value = .{ .String = "snow" },
+    });
+
     try root.addCommands(&.{});
     return root;
 }
 
-pub fn makeSnowSettings(self: *Self) SnowSettings {
+pub fn makeParticleSettings(self: *Self) ParticleSettings {
     return .{
         .speed = self.speed_multiplier,
-        .nFlakes = self.nFlakes,
+        .nParticles = self.nParticles,
         .scale = self.scale,
         .color = self.color,
     };

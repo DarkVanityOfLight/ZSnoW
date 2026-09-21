@@ -136,16 +136,14 @@ fn frameCallback(cb: *wl.Callback, event: wl.Callback.Event, self: *Self) void {
     const timeDelta = currentTimeInMs -% (self.time);
     self.time = currentTimeInMs;
 
-    self.output.snowSystem.update(self.width, self.height, timeDelta);
+    self.output.particleSystem.update(self.width, self.height, timeDelta);
 
     // Work on the next frame if buffer is free
     if (self.doubleBuffer.?.swap())
-        snow.renderFlakes(
-            &self.output.snowSystem.flakes,
+        self.output.particleSystem.render(
             self.doubleBuffer.?.mem(),
-            self.width * self.scale,
+            self.width,
             self.scale,
-            self.output.snowSystem.settings.color,
         ) catch return;
 
     self.doubleBuffer.?.attach(self.surface);
