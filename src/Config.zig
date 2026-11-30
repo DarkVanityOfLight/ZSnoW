@@ -10,6 +10,7 @@ const Self = @This();
 
 pub const ParticleType = enum { snow, rain };
 
+xDrift: bool = true,
 ignored_outputs: std.mem.TokenIterator(u8, .scalar),
 speed_multiplier: f32,
 nParticles: usize = 200,
@@ -66,6 +67,8 @@ pub fn parseCli(ctx: CommandContext) !Self {
         return OptionError.InvalidParticle;
     };
 
+    const xDrift = ctx.flag("xDrift", bool);
+
     return .{
         .ignored_outputs = outputs,
         .speed_multiplier = speed_multiplier,
@@ -73,6 +76,7 @@ pub fn parseCli(ctx: CommandContext) !Self {
         .scale = scale,
         .color = color,
         .t = t,
+        .xDrift = xDrift,
     };
 }
 
@@ -134,6 +138,13 @@ pub fn cliSetup(io: std.Io, gpa: std.mem.Allocator, stdin: *std.Io.Reader, stdou
         .description = "Particle type: snow or rain",
         .type = .String,
         .default_value = .{ .String = "snow" },
+    });
+
+    try root.addFlag(.{
+        .name = "xDrift",
+        .description = "Should flakes drift on the x axis?",
+        .type = .Bool,
+        .default_value = .{ .Bool = true },
     });
 
     try root.addCommands(&.{});

@@ -31,7 +31,6 @@ pub fn resetFlakes(self: *Self) void {
 fn resetFlakesTo(self: *Self, to: usize) void {
     for (self.flakes.items) |flake| {
         flake.deinit();
-        self.alloc.destroy(flake);
     }
 
     self.flakes.clearRetainingCapacity();
@@ -42,8 +41,8 @@ pub fn update(self: *Self, width: usize, height: usize, time_delta: u32) void {
     const scaled_delta = @as(f64, @floatFromInt(time_delta)) * self.settings.speed;
     const removed: usize = snow.updateFlakes(
         &self.flakes,
-        self.alloc,
         height,
+        width,
         scaled_delta,
     );
     self.missing_flakes = snow.spawnNewFlakes(

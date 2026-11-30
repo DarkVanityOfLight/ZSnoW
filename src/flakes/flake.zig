@@ -121,7 +121,16 @@ pub const Flake = struct {
     scale: usize,
     arena: std.heap.ArenaAllocator,
 
-    pub fn init(pattern: *const FlakePattern, x: f32, y: f32, z: u8, dy: f64, dx: f64, scale: ?usize, alloc: std.mem.Allocator) !Flake {
+    pub fn init(
+        pattern: *const FlakePattern,
+        x: f32,
+        y: f32,
+        z: u8,
+        dy: f64,
+        dx: f64,
+        scale: ?usize,
+        alloc: std.mem.Allocator,
+    ) !Flake {
         var arena = std.heap.ArenaAllocator.init(alloc);
         errdefer arena.deinit();
         const arenaAlloc = arena.allocator();
@@ -137,8 +146,7 @@ pub const Flake = struct {
             scaledPattern.* = pattern.*;
         }
 
-        // zig fmt: off
-        return Flake{ 
+        return Flake{
             .pattern = scaledPattern,
             .x = x,
             .y = y,
@@ -146,9 +154,8 @@ pub const Flake = struct {
             .dy = dy,
             .dx = dx,
             .scale = (scale orelse 1),
-            .arena = arena
+            .arena = arena,
         };
-        // zig fmt: on
     }
 
     // dx, dy to move

@@ -1,23 +1,22 @@
 const std = @import("std");
 const flakes = @import("flakes/flake.zig");
 
-pub const FlakeArray = std.ArrayList(*flakes.Flake);
+pub const FlakeArray = std.ArrayList(flakes.Flake);
 
 fn clearBuffer(buffer_mem: []u32) void {
     @memset(buffer_mem, 0x00000000);
 }
 
 // Float flakes
-pub fn generateRandomFlake(rand: std.Random, outputWidth: usize, scale: usize, alloc: std.mem.Allocator) !*flakes.Flake {
+pub fn generateRandomFlake(rand: std.Random, outputWidth: usize, scale: usize, alloc: std.mem.Allocator) !flakes.Flake {
     const flake_int = rand.uintAtMost(u8, flakes.FlakePatterns.len - 1);
 
     const pattern = flakes.FlakePatterns[flake_int];
-    const flake = try alloc.create(flakes.Flake);
-    errdefer alloc.destroy(flake);
 
     const raw_exp = rand.floatExp(f64);
     const normalized_exp = std.math.clamp(raw_exp / 3.0, 0.0, 1.0); // Scale and normalize
     const dy = 0.1 + normalized_exp * (0.3 - 0.1); // Map to [0.1, 0.3]
+    const dx = rand.float(f64) * 0.06 - 0.03;
 
     const random_scale = @max(
         rand.uintAtMost(usize, pattern.maxScale orelse 1),
@@ -25,13 +24,13 @@ pub fn generateRandomFlake(rand: std.Random, outputWidth: usize, scale: usize, a
     );
     const final_scale = random_scale * scale;
 
-    flake.* = try flakes.Flake.init(
+    const flake = try flakes.Flake.init(
         pattern,
         @floatFromInt(rand.uintAtMost(usize, outputWidth)),
         0,
         std.math.clamp(rand.int(u8), 0, 250),
         dy,
-        0,
+        dx,
         final_scale,
         alloc,
     );
@@ -39,20 +38,24 @@ pub fn generateRandomFlake(rand: std.Random, outputWidth: usize, scale: usize, a
     return flake;
 }
 
-pub fn updateFlakes(flakeArray: *FlakeArray, alloc: std.mem.Allocator, height: usize, timeDelta: f64) usize {
+pub fn updateFlakes(flakeArray: *FlakeArray, height: usize, width: usize, timeDelta: f64) usize {
     var removed: usize = 0;
+
     var i: usize = flakeArray.items.len;
 
     while (i > 0) {
         i -= 1;
-        const flake = flakeArray.items[i];
+        const flake = &flakeArray.items[i];
 
         flake.move(flake.dx * timeDelta, flake.dy * timeDelta);
 
-        if (flake.normalizeY() >= height) {
-            _ = flakeArray.swapRemove(i);
-            flake.deinit();
-            alloc.destroy(flake);
+        if (flake.x < 0 or
+            flake.y < 0 or
+            flake.x >= @as(f64, @floatFromInt(width)) or
+            flake.y >= @as(f64, @floatFromInt(height)))
+        {
+            const removed_flake = flakeArray.swapRemove(i);
+            removed_flake.deinit();
             removed += 1;
         }
     }
@@ -63,7 +66,7 @@ pub fn updateFlakes(flakeArray: *FlakeArray, alloc: std.mem.Allocator, height: u
 pub fn renderFlakes(flakeArray: *FlakeArray, buffer_mem: []u32, buffer_width: usize, scale: usize, color: u32) !void {
     clearBuffer(buffer_mem);
 
-    for (flakeArray.items) |flake| {
+    for (flakeArray.items) |*flake| {
         renderFlakeToBuffer(flake, buffer_mem, buffer_width, scale, color);
     }
 }
@@ -82,7 +85,6 @@ pub fn spawnNewFlakes(
             const flake = generateRandomFlake(rand, outputWidth, scale, alloc) catch continue;
             flakeArray.append(alloc, flake) catch {
                 flake.deinit();
-                alloc.destroy(flake);
                 continue;
             };
             j -= 1;
