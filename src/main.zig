@@ -34,5 +34,5 @@ fn run(ctx: zli.CommandContext) !void {
     }
 
     // Keep running
-    while (true) if (wayland.display.dispatch() != .SUCCESS) return error.Dispatchfailed;
+    while (true) if (wayland.display.dispatch() != .SUCCESS) return error.DispatchFailed;
 }

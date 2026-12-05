@@ -39,14 +39,14 @@ fn clearBuffer(buffer_mem: []u32) void {
     @memset(buffer_mem, 0x00000000);
 }
 
-pub fn generateRandomDrop(rand: std.Random, outputWidth: usize, scale: usize) Raindrop {
-    std.debug.assert(outputWidth > 0);
+pub fn generateRandomDrop(rand: std.Random, output_width: usize, scale: usize) Raindrop {
+    std.debug.assert(output_width > 0);
     const raw_exp = rand.floatExp(f64);
     const normalized_exp = std.math.clamp(raw_exp / 3.0, 0.0, 1.0); // Scale and normalize
     const dy = 0.1 + normalized_exp * (0.3 - 0.1); // Map to [0.1, 0.3]
 
     return Raindrop{
-        .x = @floatFromInt(rand.uintLessThan(usize, outputWidth)),
+        .x = @floatFromInt(rand.uintLessThan(usize, output_width)),
         .y = 0,
         .z = std.math.clamp(rand.int(u8), 0, 250),
         .scale = scale,
@@ -56,18 +56,18 @@ pub fn generateRandomDrop(rand: std.Random, outputWidth: usize, scale: usize) Ra
     };
 }
 
-pub fn updateDrops(dropArray: *DropArray, height: usize, timeDelta: f64) usize {
+pub fn updateDrops(drop_array: *DropArray, height: usize, time_delta: f64) usize {
     var removed: usize = 0;
-    var i: usize = dropArray.items.len;
+    var i: usize = drop_array.items.len;
 
     while (i > 0) {
         i -= 1;
-        const drop = &dropArray.items[i];
+        const drop = &drop_array.items[i];
 
-        drop.move(drop.dx * timeDelta, drop.dy * timeDelta);
+        drop.move(drop.dx * time_delta, drop.dy * time_delta);
 
         if (drop.normalizeY() >= height) {
-            _ = dropArray.swapRemove(i);
+            _ = drop_array.swapRemove(i);
             removed += 1;
         }
     }
@@ -75,28 +75,28 @@ pub fn updateDrops(dropArray: *DropArray, height: usize, timeDelta: f64) usize {
     return removed;
 }
 
-pub fn renderDrops(flakeArray: *DropArray, buffer_mem: []u32, buffer_width: usize, scale: usize, color: u32) !void {
+pub fn renderDrops(flake_array: *DropArray, buffer_mem: []u32, buffer_width: usize, scale: usize, color: u32) !void {
     clearBuffer(buffer_mem);
 
-    for (flakeArray.items) |flake| {
+    for (flake_array.items) |flake| {
         renderDropToBuffer(flake, buffer_mem, buffer_width, scale, color);
     }
 }
 
 pub fn spawnNewFlakes(
     rand: std.Random,
-    dropArray: *DropArray,
+    drop_array: *DropArray,
     alloc: std.mem.Allocator,
     i: usize,
-    outputWidth: usize,
+    output_width: usize,
     scale: usize,
 ) usize {
-    if (outputWidth == 0) return i;
+    if (output_width == 0) return i;
     var j = i;
     for (0..i) |_| {
         if (rand.uintAtMost(u16, 1000) >= 999) {
-            const drop = generateRandomDrop(rand, outputWidth, scale);
-            dropArray.append(alloc, drop) catch {
+            const drop = generateRandomDrop(rand, output_width, scale);
+            drop_array.append(alloc, drop) catch {
                 continue;
             };
             j -= 1;

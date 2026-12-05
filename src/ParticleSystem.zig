@@ -9,19 +9,19 @@ const rain = @import("rain.zig");
 
 pub const Settings = struct {
     speed: f32 = 1.0,
-    nParticles: usize = 200,
+    n_particles: usize = 200,
     scale: usize = 1,
     color: u32 = 0xFFFFFF,
 };
 
 pub const ParticleSystem = union(enum) {
-    snowSystem: SnowSystem,
-    rainSystem: RainSystem,
+    snow_system: SnowSystem,
+    rain_system: RainSystem,
 
     pub fn init(t: Config.ParticleType, settings: Settings, alloc: std.mem.Allocator, io: std.Io) !ParticleSystem {
         return switch (t) {
-            .snow => .{ .snowSystem = try SnowSystem.init(alloc, io, settings) },
-            .rain => .{ .rainSystem = try RainSystem.init(alloc, io, settings) },
+            .snow => .{ .snow_system = try SnowSystem.init(alloc, io, settings) },
+            .rain => .{ .rain_system = try RainSystem.init(alloc, io, settings) },
         };
     }
 
@@ -33,22 +33,22 @@ pub const ParticleSystem = union(enum) {
 
     pub fn render(self: *ParticleSystem, buffer: []u32, width: usize, scale: usize) !void {
         switch (self.*) {
-            .snowSystem => |*snowSystem| {
+            .snow_system => |*snow_system| {
                 try snow.renderFlakes(
-                    &snowSystem.flakes,
+                    &snow_system.flakes,
                     buffer,
                     width * scale,
                     scale,
-                    snowSystem.settings.color,
+                    snow_system.settings.color,
                 );
             },
-            .rainSystem => |*rainSystem| {
+            .rain_system => |*rain_system| {
                 try rain.renderDrops(
-                    &rainSystem.drops,
+                    &rain_system.drops,
                     buffer,
                     width * scale,
                     scale,
-                    rainSystem.settings.color,
+                    rain_system.settings.color,
                 );
             },
         }
@@ -56,8 +56,8 @@ pub const ParticleSystem = union(enum) {
 
     pub fn resetParticles(self: *ParticleSystem) void {
         switch (self.*) {
-            .snowSystem => |*snowSystem| snowSystem.resetFlakes(),
-            .rainSystem => |*rainSystem| rainSystem.resetDrops(),
+            .snow_system => |*snow_system| snow_system.resetFlakes(),
+            .rain_system => |*rain_system| rain_system.resetDrops(),
         }
     }
 

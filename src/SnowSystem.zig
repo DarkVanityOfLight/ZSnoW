@@ -12,8 +12,8 @@ settings: Settings,
 
 pub fn init(alloc: std.mem.Allocator, io: std.Io, settings: Settings) !Self {
     return .{
-        .flakes = try snow.FlakeArray.initCapacity(alloc, settings.nParticles),
-        .missing_flakes = settings.nParticles,
+        .flakes = try snow.FlakeArray.initCapacity(alloc, settings.n_particles),
+        .missing_flakes = settings.n_particles,
         .prng = std.Random.DefaultPrng.init(blk: {
             var seed: u64 = undefined;
             io.random(std.mem.asBytes(&seed));
@@ -25,7 +25,7 @@ pub fn init(alloc: std.mem.Allocator, io: std.Io, settings: Settings) !Self {
 }
 
 pub fn resetFlakes(self: *Self) void {
-    self.resetFlakesTo(self.settings.nParticles);
+    self.resetFlakesTo(self.settings.n_particles);
 }
 
 fn resetFlakesTo(self: *Self, to: usize) void {

@@ -14,7 +14,7 @@ const Self = @This();
 surface: *wl.Surface,
 input_region: *wl.Region,
 layer_surface: *zwlr.LayerSurfaceV1,
-doubleBuffer: ?DoubleBuffer = null,
+double_buffer: ?DoubleBuffer = null,
 frame_callback: ?*wl.Callback = null,
 configured: bool,
 output: *Output,
@@ -25,7 +25,7 @@ time: ?u32 = null,
 scale: usize,
 
 pub fn init(compositor: *wl.Compositor, layer_shell: *zwlr.LayerShellV1, output: *Output, scale: i32) !Self {
-    // std.debug.assert(self.activeState == null);
+    // std.debug.assert(self.active_state == null);
 
     // Create a surface
     const surface = try compositor.createSurface();
@@ -64,7 +64,7 @@ pub fn init(compositor: *wl.Compositor, layer_shell: *zwlr.LayerShellV1, output:
 }
 
 pub fn listenConfig(self: *Self) void {
-    // output.activeState.?.layer_surface.setListener(*Output, layerSurfaceListener, output);
+    // output.active_state.?.layer_surface.setListener(*Output, layerSurfaceListener, output);
     self.layer_surface.setListener(*Self, configListener, self);
     self.surface.commit();
 }
@@ -77,7 +77,7 @@ fn configListener(layer_surface: *zwlr.LayerSurfaceV1, event: zwlr.LayerSurfaceV
 
             if (self.height == event.configure.height and
                 self.width == event.configure.width and
-                self.doubleBuffer != null) return;
+                self.double_buffer != null) return;
 
             const scale = self.scale;
             const buffer_width = configure.width * scale;
@@ -93,9 +93,9 @@ fn configListener(layer_surface: *zwlr.LayerSurfaceV1, event: zwlr.LayerSurfaceV
                 return;
             };
 
-            if (self.doubleBuffer) |*old| old.deinit();
-            self.doubleBuffer = replacement;
-            self.doubleBuffer.?.listen();
+            if (self.double_buffer) |*old| old.deinit();
+            self.double_buffer = replacement;
+            self.double_buffer.?.listen();
 
             self.height = configure.height;
             self.width = configure.width;
@@ -103,7 +103,7 @@ fn configListener(layer_surface: *zwlr.LayerSurfaceV1, event: zwlr.LayerSurfaceV
             if (self.configured) return;
 
             // Need to attach buffer once to receive frame callbacks
-            self.doubleBuffer.?.attach(self.surface);
+            self.double_buffer.?.attach(self.surface);
             self.requestFrame() catch return;
             self.surface.commit();
             self.configured = true;
@@ -133,25 +133,25 @@ fn frameCallback(cb: *wl.Callback, event: wl.Callback.Event, self: *Self) void {
 
     // Calculate time between callbacks
 
-    const currentTimeInMs = event.done.callback_data;
-    const timeDelta = if (self.time) |previous|
-        currentTimeInMs -% previous
+    const current_time_in_ms = event.done.callback_data;
+    const time_delta = if (self.time) |previous|
+        current_time_in_ms -% previous
     else
         0;
 
-    self.time = currentTimeInMs;
+    self.time = current_time_in_ms;
 
-    self.output.particleSystem.update(self.width, self.height, timeDelta);
+    self.output.particle_system.update(self.width, self.height, time_delta);
 
     // Work on the next frame if buffer is free
-    if (self.doubleBuffer.?.swap())
-        self.output.particleSystem.render(
-            self.doubleBuffer.?.mem(),
+    if (self.double_buffer.?.swap())
+        self.output.particle_system.render(
+            self.double_buffer.?.mem(),
             self.width,
             self.scale,
         ) catch return;
 
-    self.doubleBuffer.?.attach(self.surface);
+    self.double_buffer.?.attach(self.surface);
     self.surface.damage(0, 0, @intCast(self.width), @intCast(self.height));
 
     self.requestFrame() catch |err| {
@@ -168,7 +168,7 @@ pub fn deinit(self: *Self) void {
         cb.destroy();
         self.frame_callback = null;
     }
-    if (self.doubleBuffer) |*db|
+    if (self.double_buffer) |*db|
         db.deinit();
     self.input_region.destroy();
     self.layer_surface.destroy();

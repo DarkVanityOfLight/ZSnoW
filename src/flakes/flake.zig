@@ -7,7 +7,7 @@ pub const FlakePattern = struct {
     x_size: usize,
     y_size: usize,
     pattern: []const []const bool,
-    maxScale: ?usize, // Should this pattern be scaled and if yes how much
+    max_scale: ?usize, // Should this pattern be scaled and if yes how much
 };
 
 
@@ -16,7 +16,7 @@ pub const flake0 = FlakePattern{ .pattern = &[_][]const bool{
     &[_]bool{ true, false, true },
     &[_]bool{ false, true, false },
     &[_]bool{ true, false, true },
-}, .y_size = 3, .x_size = 3, .maxScale = 3 };
+}, .y_size = 3, .x_size = 3, .max_scale = 3 };
 
 pub const flake1 = FlakePattern{ .pattern = &[_][]const bool{
     &[_]bool{ false, true, false, false, false, true, false, false },
@@ -27,7 +27,7 @@ pub const flake1 = FlakePattern{ .pattern = &[_][]const bool{
     &[_]bool{ true, true, false, true, false, true, true, false },
     &[_]bool{ false, true, false, false, false, true, false, false },
     &[_]bool{ false, false, false, false, false, false, false, false },
-}, .y_size = 8, .x_size = 8, .maxScale = 1 };
+}, .y_size = 8, .x_size = 8, .max_scale = 1 };
 
 pub const flake2 = FlakePattern{ .pattern = &[_][]const bool{
     &[_]bool{ true, true, false, false, false, false, false, false, false, false, false, false, false, true, true, false },
@@ -43,7 +43,7 @@ pub const flake2 = FlakePattern{ .pattern = &[_][]const bool{
     &[_]bool{ false, false, true, true, false, false, false, false, false, false, false, true, true, false, false, false },
     &[_]bool{ false, true, true, false, false, false, false, false, false, false, false, false, true, true, false, false },
     &[_]bool{ true, true, false, false, false, false, false, false, false, false, false, false, false, true, true, false },
-}, .y_size = 13, .x_size = 16, .maxScale = 1 };
+}, .y_size = 13, .x_size = 16, .max_scale = 1 };
 
 pub const flake3 = FlakePattern{ .pattern = &[_][]const bool{
     &[_]bool{ false, false, true, false, true, false, false, false },
@@ -54,7 +54,7 @@ pub const flake3 = FlakePattern{ .pattern = &[_][]const bool{
     &[_]bool{ false, false, false, true, false, false, false, false },
     &[_]bool{ false, false, true, false, true, false, false, false },
     &[_]bool{ false, false, false, false, false, false, false, false },
-}, .y_size = 8, .x_size = 8, .maxScale = 1 };
+}, .y_size = 8, .x_size = 8, .max_scale = 1 };
 
 pub const flake4 =
     FlakePattern{ .pattern = &[_][]const bool{
@@ -66,7 +66,7 @@ pub const flake4 =
     &[_]bool{ true, true, false, true, false, true, true, false },
     &[_]bool{ false, true, false, false, false, true, false, false },
     &[_]bool{ false, false, false, false, false, false, false, false },
-}, .y_size = 8, .x_size = 8, .maxScale = 1 };
+}, .y_size = 8, .x_size = 8, .max_scale = 1 };
 
 pub const flake5 =
     FlakePattern{ .pattern = &[_][]const bool{
@@ -78,36 +78,36 @@ pub const flake5 =
     &[_]bool{ false, false, false, true, false, false, false, false },
     &[_]bool{ false, false, true, false, true, false, false, false },
     &[_]bool{ false, false, false, false, false, false, false, false },
-}, .y_size = 8, .x_size = 8, .maxScale = 1 };
+}, .y_size = 8, .x_size = 8, .max_scale = 1 };
 
 pub const flake6 = FlakePattern{ .pattern = &[_][]const bool{
     &[_]bool{ true, false, true },
     &[_]bool{ false, true, false },
     &[_]bool{ true, false, true },
-}, .y_size = 3, .x_size = 3, .maxScale = 2 };
+}, .y_size = 3, .x_size = 3, .max_scale = 2 };
 
 // ============= Minecraft Flakes =============
-pub const mcFlake0 = FlakePattern{
+pub const mc_flake0 = FlakePattern{
     .pattern = &[_][]const bool{
         &[_]bool{ false, true,  false},
         &[_]bool{ true,  false, true },
         &[_]bool{ false, true,  false }
-    }, .y_size = 3, .x_size = 3, .maxScale = 3
+    }, .y_size = 3, .x_size = 3, .max_scale = 3
 };
 
 
-pub const mcFlake1 = FlakePattern{
+pub const mc_flake1 = FlakePattern{
     .pattern = &[_][]const bool{
         &[_]bool{ false, true, false },
         &[_]bool{ true, true, true },
         &[_]bool{ false, true, false}
-    }, .y_size = 3, .x_size = 3, .maxScale = 3
+    }, .y_size = 3, .x_size = 3, .max_scale = 3
 };
 
-pub const mcFlake2 = FlakePattern{
+pub const mc_flake2 = FlakePattern{
     .pattern = &[_][]const bool{
         &[_]bool{true},
-    }, .y_size = 1, .x_size = 1, .maxScale = 4
+    }, .y_size = 1, .x_size = 1, .max_scale = 4
 };
 
 // zig fmt: on
@@ -133,21 +133,21 @@ pub const Flake = struct {
     ) !Flake {
         var arena = std.heap.ArenaAllocator.init(alloc);
         errdefer arena.deinit();
-        const arenaAlloc = arena.allocator();
-        const scaledPattern = try arenaAlloc.create(FlakePattern);
+        const arena_alloc = arena.allocator();
+        const scaled_pattern = try arena_alloc.create(FlakePattern);
         if ((scale orelse 0) > 1) {
-            scaledPattern.* = try scalePattern(
+            scaled_pattern.* = try scalePattern(
                 pattern.*,
                 scale.?,
                 scale.?,
-                arenaAlloc,
+                arena_alloc,
             );
         } else {
-            scaledPattern.* = pattern.*;
+            scaled_pattern.* = pattern.*;
         }
 
         return Flake{
-            .pattern = scaledPattern,
+            .pattern = scaled_pattern,
             .x = x,
             .y = y,
             .z = z,
@@ -166,10 +166,10 @@ pub const Flake = struct {
     }
 
     // Obtain the top left corner considering screen scaling
-    pub fn normalizeCoordinates(flake: *const Flake, screenScale: usize) Coordinates {
+    pub fn normalizeCoordinates(flake: *const Flake, screen_scale: usize) Coordinates {
         const x: usize = @intFromFloat(flake.x);
         const y: usize = @intFromFloat(flake.y);
-        return Coordinates{ .x = x * screenScale, .y = y * screenScale };
+        return Coordinates{ .x = x * screen_scale, .y = y * screen_scale };
     }
 
     pub fn normalizeX(flake: *const Flake) usize {
@@ -185,46 +185,46 @@ pub const Flake = struct {
     }
 };
 
-// pub const FlakePatterns = [_]*const FlakePattern{ &flake0, &flake1, &flake3, &flake4, &flake5, &flake6 };
-// pub const FlakePatterns = [_]*const FlakePattern{ &mcFlake0, &mcFlake1, &mcFlake2, &mcFlake3 };
+// pub const flake_patterns = [_]*const FlakePattern{ &flake0, &flake1, &flake3, &flake4, &flake5, &flake6 };
+// pub const flake_patterns = [_]*const FlakePattern{ &mc_flake0, &mc_flake1, &mc_flake2, &mc_flake3 };
 
-pub const FlakePatterns = [_]*const FlakePattern{ &mcFlake0, &mcFlake1, &mcFlake2, &flake0, &flake1, &flake3, &flake4, &flake5, &flake6 };
+pub const flake_patterns = [_]*const FlakePattern{ &mc_flake0, &mc_flake1, &mc_flake2, &flake0, &flake1, &flake3, &flake4, &flake5, &flake6 };
 
 // TODO implement a xpm parser
 // TODO Scale flakes
 
-pub fn scalePattern(flakePattern: FlakePattern, scaleX: usize, scaleY: usize, alloc: std.mem.Allocator) !FlakePattern {
-    const xSize = flakePattern.x_size * scaleX;
-    const ySize = flakePattern.y_size * scaleY;
+pub fn scalePattern(flake_pattern: FlakePattern, scale_x: usize, scale_y: usize, alloc: std.mem.Allocator) !FlakePattern {
+    const x_size = flake_pattern.x_size * scale_x;
+    const y_size = flake_pattern.y_size * scale_y;
 
-    // Allocate the new pattern (ySize x xSize)
-    const newPattern = try alloc.alloc([]bool, ySize);
-    errdefer alloc.free(newPattern);
+    // Allocate the new pattern (y_size x x_size)
+    const new_pattern = try alloc.alloc([]bool, y_size);
+    errdefer alloc.free(new_pattern);
     var initialized: usize = 0;
-    errdefer for (newPattern[0..initialized]) |row| alloc.free(row);
-    for (0..ySize) |i| {
-        newPattern[i] = try alloc.alloc(bool, xSize);
+    errdefer for (new_pattern[0..initialized]) |row| alloc.free(row);
+    for (0..y_size) |i| {
+        new_pattern[i] = try alloc.alloc(bool, x_size);
         initialized += 1;
     }
 
     // Fill the new pattern with scaled values
-    for (0..ySize) |row| {
-        for (0..xSize) |column| {
+    for (0..y_size) |row| {
+        for (0..x_size) |column| {
             // Find the corresponding source coordinates
-            const srcY = (row * flakePattern.y_size) / ySize;
-            const srcX = (column * flakePattern.x_size) / xSize;
+            const src_y = (row * flake_pattern.y_size) / y_size;
+            const src_x = (column * flake_pattern.x_size) / x_size;
 
             // Set the pixel in the new pattern to match the original
-            newPattern[row][column] = flakePattern.pattern[srcY][srcX];
+            new_pattern[row][column] = flake_pattern.pattern[src_y][src_x];
         }
     }
 
     // Return the scaled pattern
     return FlakePattern{
-        .y_size = @intCast(ySize),
-        .x_size = @intCast(xSize),
-        .pattern = newPattern,
-        .maxScale = null, // indicate this shouldn't be scaled further
+        .y_size = @intCast(y_size),
+        .x_size = @intCast(x_size),
+        .pattern = new_pattern,
+        .max_scale = null, // indicate this shouldn't be scaled further
     };
 }
 
@@ -240,11 +240,11 @@ pub fn printPattern(flake: FlakePattern) void {
 test "test scaling" {
     var arena = std.heap.ArenaAllocator.init(std.testing.allocator);
     const allocator = arena.allocator();
-    const scaledPattern = try scalePattern(flake0, 2, 2, allocator);
+    const scaled_pattern = try scalePattern(flake0, 2, 2, allocator);
     defer arena.deinit();
-    try std.testing.expectEqual(@as(u16, 6), scaledPattern.x_size);
-    try std.testing.expectEqual(@as(u16, 6), scaledPattern.y_size);
-    for (scaledPattern.pattern, 0..) |row, y| {
+    try std.testing.expectEqual(@as(u16, 6), scaled_pattern.x_size);
+    try std.testing.expectEqual(@as(u16, 6), scaled_pattern.y_size);
+    for (scaled_pattern.pattern, 0..) |row, y| {
         for (row, 0..) |pixel, x| {
             try std.testing.expectEqual(flake0.pattern[y / 2][x / 2], pixel);
         }

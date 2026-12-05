@@ -12,7 +12,7 @@ pub const ParticleType = enum { snow, rain };
 
 ignored_outputs: std.mem.TokenIterator(u8, .scalar),
 speed_multiplier: f32,
-nParticles: usize = 200,
+n_particles: usize = 200,
 scale: usize = 1,
 color: u32 = 0xFFFFFF,
 t: ParticleType = .snow,
@@ -39,7 +39,7 @@ pub fn parseCli(ctx: CommandContext) !Self {
         return OptionError.InvalidSpeed;
     }
 
-    const nParticles = ctx.flag("particles", usize);
+    const n_particles = ctx.flag("particles", usize);
 
     const scale = ctx.flag("scale", usize);
     if (scale == 0) {
@@ -69,14 +69,14 @@ pub fn parseCli(ctx: CommandContext) !Self {
     return .{
         .ignored_outputs = outputs,
         .speed_multiplier = speed_multiplier,
-        .nParticles = nParticles,
+        .n_particles = n_particles,
         .scale = scale,
         .color = color,
         .t = t,
     };
 }
 
-pub fn cliSetup(io: std.Io, gpa: std.mem.Allocator, stdin: *std.Io.Reader, stdout: *std.Io.Writer, execFn: ExecFn) !*zli.Command {
+pub fn cliSetup(io: std.Io, gpa: std.mem.Allocator, stdin: *std.Io.Reader, stdout: *std.Io.Writer, exec_fn: ExecFn) !*zli.Command {
     const init_options = zli.InitOptions{
         .allocator = gpa,
         .io = io,
@@ -91,7 +91,7 @@ pub fn cliSetup(io: std.Io, gpa: std.mem.Allocator, stdin: *std.Io.Reader, stdou
             .description = "Animated snow and rain for Wayland",
             .version = .{ .major = 0, .minor = 1, .patch = 0, .pre = null, .build = null },
         },
-        execFn,
+        exec_fn,
     );
 
     try root.addFlag(.{
@@ -143,7 +143,7 @@ pub fn cliSetup(io: std.Io, gpa: std.mem.Allocator, stdin: *std.Io.Reader, stdou
 pub fn makeParticleSettings(self: *Self) ParticleSettings {
     return .{
         .speed = self.speed_multiplier,
-        .nParticles = self.nParticles,
+        .n_particles = self.n_particles,
         .scale = self.scale,
         .color = self.color,
     };

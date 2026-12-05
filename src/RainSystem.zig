@@ -13,8 +13,8 @@ settings: Settings,
 
 pub fn init(alloc: std.mem.Allocator, io: std.Io, settings: Settings) !Self {
     return .{
-        .drops = try rain.DropArray.initCapacity(alloc, settings.nParticles),
-        .missing_drops = settings.nParticles,
+        .drops = try rain.DropArray.initCapacity(alloc, settings.n_particles),
+        .missing_drops = settings.n_particles,
         .prng = std.Random.DefaultPrng.init(blk: {
             var seed: u64 = undefined;
             io.random(std.mem.asBytes(&seed));
@@ -26,7 +26,7 @@ pub fn init(alloc: std.mem.Allocator, io: std.Io, settings: Settings) !Self {
 }
 
 pub fn resetDrops(self: *Self) void {
-    self.resetDropsTo(self.settings.nParticles);
+    self.resetDropsTo(self.settings.n_particles);
 }
 
 fn resetDropsTo(self: *Self, to: usize) void {

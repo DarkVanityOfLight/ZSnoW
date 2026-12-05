@@ -8,10 +8,10 @@ fn clearBuffer(buffer_mem: []u32) void {
 }
 
 // Float flakes
-pub fn generateRandomFlake(rand: std.Random, outputWidth: usize, scale: usize, alloc: std.mem.Allocator) !flakes.Flake {
-    const flake_int = rand.uintAtMost(u8, flakes.FlakePatterns.len - 1);
+pub fn generateRandomFlake(rand: std.Random, output_width: usize, scale: usize, alloc: std.mem.Allocator) !flakes.Flake {
+    const flake_int = rand.uintAtMost(u8, flakes.flake_patterns.len - 1);
 
-    const pattern = flakes.FlakePatterns[flake_int];
+    const pattern = flakes.flake_patterns[flake_int];
 
     const raw_exp = rand.floatExp(f64);
     const normalized_exp = std.math.clamp(raw_exp / 3.0, 0.0, 1.0); // Scale and normalize
@@ -19,14 +19,14 @@ pub fn generateRandomFlake(rand: std.Random, outputWidth: usize, scale: usize, a
     const dx = rand.float(f64) * 0.06 - 0.03;
 
     const random_scale = @max(
-        rand.uintAtMost(usize, pattern.maxScale orelse 1),
+        rand.uintAtMost(usize, pattern.max_scale orelse 1),
         1,
     );
     const final_scale = random_scale * scale;
 
     const flake = try flakes.Flake.init(
         pattern,
-        @floatFromInt(rand.uintAtMost(usize, outputWidth)),
+        @floatFromInt(rand.uintAtMost(usize, output_width)),
         0,
         std.math.clamp(rand.int(u8), 0, 250),
         dy,
@@ -38,23 +38,23 @@ pub fn generateRandomFlake(rand: std.Random, outputWidth: usize, scale: usize, a
     return flake;
 }
 
-pub fn updateFlakes(flakeArray: *FlakeArray, height: usize, width: usize, timeDelta: f64) usize {
+pub fn updateFlakes(flake_array: *FlakeArray, height: usize, width: usize, time_delta: f64) usize {
     var removed: usize = 0;
 
-    var i: usize = flakeArray.items.len;
+    var i: usize = flake_array.items.len;
 
     while (i > 0) {
         i -= 1;
-        const flake = &flakeArray.items[i];
+        const flake = &flake_array.items[i];
 
-        flake.move(flake.dx * timeDelta, flake.dy * timeDelta);
+        flake.move(flake.dx * time_delta, flake.dy * time_delta);
 
         if (flake.x < 0 or
             flake.y < 0 or
             flake.x >= @as(f64, @floatFromInt(width)) or
             flake.y >= @as(f64, @floatFromInt(height)))
         {
-            const removed_flake = flakeArray.swapRemove(i);
+            const removed_flake = flake_array.swapRemove(i);
             removed_flake.deinit();
             removed += 1;
         }
@@ -63,32 +63,32 @@ pub fn updateFlakes(flakeArray: *FlakeArray, height: usize, width: usize, timeDe
     return removed;
 }
 
-pub fn renderFlakes(flakeArray: *FlakeArray, buffer_mem: []u32, buffer_width: usize, scale: usize, color: u32) !void {
+pub fn renderFlakes(flake_array: *FlakeArray, buffer_mem: []u32, buffer_width: usize, scale: usize, color: u32) !void {
     clearBuffer(buffer_mem);
 
-    for (flakeArray.items) |*flake| {
+    for (flake_array.items) |*flake| {
         renderFlakeToBuffer(flake, buffer_mem, buffer_width, scale, color);
     }
 }
 
 pub fn spawnNewFlakes(
     rand: std.Random,
-    flakeArray: *FlakeArray,
+    flake_array: *FlakeArray,
     alloc: std.mem.Allocator,
     i: usize,
-    outputWidth: usize,
+    output_width: usize,
     scale: usize,
-    timeDelta: u32,
+    time_delta: u32,
 ) usize {
-    const dt_seconds = @as(f64, @floatFromInt(timeDelta)) / 1000.0;
+    const dt_seconds = @as(f64, @floatFromInt(time_delta)) / 1000.0;
     const probability = 1.0 - @exp(-0.12 * dt_seconds);
 
     var j = i;
     for (0..i) |_| {
         if (rand.float(f64) < probability) {
             // Create and append a flake.
-            const flake = generateRandomFlake(rand, outputWidth, scale, alloc) catch continue;
-            flakeArray.append(alloc, flake) catch {
+            const flake = generateRandomFlake(rand, output_width, scale, alloc) catch continue;
+            flake_array.append(alloc, flake) catch {
                 flake.deinit();
                 continue;
             };
@@ -140,33 +140,33 @@ fn coverage(flake: *const flakes.Flake, x: usize, y: usize, u: f64, v: f64, scal
 }
 
 // Simulation coordinates and pattern cells are logical units; width is in pixels.
-fn renderFlakeToBuffer(flake: *const flakes.Flake, m: []u32, width: usize, screenScale: usize, color: u32) void {
-    std.debug.assert(screenScale > 0);
+fn renderFlakeToBuffer(flake: *const flakes.Flake, m: []u32, width: usize, screen_scale: usize, color: u32) void {
+    std.debug.assert(screen_scale > 0);
     if (width == 0) return;
 
     const height = m.len / width;
 
-    const scale: f64 = @floatFromInt(screenScale);
-    const physicalX = flake.x * scale;
-    const physicalY = flake.y * scale;
+    const scale: f64 = @floatFromInt(screen_scale);
+    const physical_x = flake.x * scale;
+    const physical_y = flake.y * scale;
 
     const origin = .{
-        .x = @as(usize, @intFromFloat(physicalX)),
-        .y = @as(usize, @intFromFloat(physicalY)),
+        .x = @as(usize, @intFromFloat(physical_x)),
+        .y = @as(usize, @intFromFloat(physical_y)),
     };
 
-    const fractionalXOffset = physicalX - @floor(physicalX);
-    const fractionalYOffset = physicalY - @floor(physicalY);
+    const fractional_x_offset = physical_x - @floor(physical_x);
+    const fractional_y_offset = physical_y - @floor(physical_y);
 
     // Calculate the region the pattern spans
     const x0 = std.math.clamp(origin.x, 0, width);
     const y0 = std.math.clamp(origin.y, 0, height);
 
-    const x1 = std.math.clamp(origin.x + flake.pattern.x_size * screenScale +
-        @as(usize, @intFromFloat(@ceil(fractionalXOffset))), 0, width);
+    const x1 = std.math.clamp(origin.x + flake.pattern.x_size * screen_scale +
+        @as(usize, @intFromFloat(@ceil(fractional_x_offset))), 0, width);
 
-    const y1 = std.math.clamp(origin.y + flake.pattern.y_size * screenScale +
-        @as(usize, @intFromFloat(@ceil(fractionalYOffset))), 0, height);
+    const y1 = std.math.clamp(origin.y + flake.pattern.y_size * screen_scale +
+        @as(usize, @intFromFloat(@ceil(fractional_y_offset))), 0, height);
 
     for (y0..y1) |y| {
         for (x0..x1) |x| {
@@ -174,9 +174,9 @@ fn renderFlakeToBuffer(flake: *const flakes.Flake, m: []u32, width: usize, scree
                 flake,
                 x - origin.x,
                 y - origin.y,
-                fractionalXOffset,
-                fractionalYOffset,
-                screenScale,
+                fractional_x_offset,
+                fractional_y_offset,
+                screen_scale,
             );
 
             if (cov == 0) continue;

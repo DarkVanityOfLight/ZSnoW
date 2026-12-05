@@ -32,12 +32,12 @@ fn isInterface(interface: [*:0]const u8, comptime T: type) bool {
 }
 
 fn isIgnored(
-    outputName: [*:0]const u8,
+    output_name: [*:0]const u8,
     outputs: std.mem.TokenIterator(u8, .scalar),
 ) bool {
     var iter = outputs;
     while (iter.next()) |candidate| {
-        if (std.mem.eql(u8, candidate, std.mem.span(outputName))) {
+        if (std.mem.eql(u8, candidate, std.mem.span(output_name))) {
             return true;
         }
     }
@@ -182,14 +182,14 @@ fn addOutput(
     // Reserve the list entry before acquiring resources so registration cannot
     // fail after ownership has transferred to Output.
     try self.outputs.ensureUnusedCapacity(self.alloc, 1);
-    const outputState = try self.alloc.create(Output);
-    errdefer self.alloc.destroy(outputState);
+    const output_state = try self.alloc.create(Output);
+    errdefer self.alloc.destroy(output_state);
 
     const output = try registry.bind(name, wl.Output, 4);
     errdefer output.release();
 
     const psys = try ParticleSystem.init(self.config.t, self.config.makeParticleSettings(), self.alloc, self.io,);
-    outputState.* = try Output.init(
+    output_state.* = try Output.init(
         self.alloc,
         self.io,
         output,
@@ -197,7 +197,7 @@ fn addOutput(
         self.shm.?,
         psys,
     );
-    self.outputs.appendAssumeCapacity(outputState);
+    self.outputs.appendAssumeCapacity(output_state);
 
     output.setListener(*Self, configureOutputListener, self);
 }
@@ -208,7 +208,7 @@ fn restartOutput(self: *Self, output: *Output) !void {
     output.deactivate();
     try output.activate(self.compositor.?, self.layer_shell.?);
 
-    output.particleSystem.resetParticles();
+    output.particle_system.resetParticles();
 }
 
 fn removeOutput(self: *Self, name: u32) void {

@@ -17,7 +17,7 @@ scale: i32 = 1,
 name: ?[]const u8 = null,
 running: bool = true,
 
-particleSystem: ParticleSystem,
+particle_system: ParticleSystem,
 layer_surface: ?LayerSurface = null,
 alloc: std.mem.Allocator,
 
@@ -25,11 +25,11 @@ alloc: std.mem.Allocator,
 io: std.Io,
 shm: *wl.Shm,
 
-pub fn init(alloc: std.mem.Allocator, io: std.Io, wl_output: *wl.Output, name: u32, shm: *wl.Shm, particleSystem: ParticleSystem) !Self {
+pub fn init(alloc: std.mem.Allocator, io: std.Io, wl_output: *wl.Output, name: u32, shm: *wl.Shm, particle_system: ParticleSystem) !Self {
     return .{
         .wl_output = wl_output,
         .uname = name,
-        .particleSystem = particleSystem,
+        .particle_system = particle_system,
         .alloc = alloc,
         .io = io,
         .shm = shm,
@@ -69,5 +69,5 @@ pub fn deinit(self: *Self) void {
 
     self.wl_output.release();
 
-    self.particleSystem.deinit();
+    self.particle_system.deinit();
 }
