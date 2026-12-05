@@ -52,7 +52,7 @@ pub fn generateRandomDrop(rand: std.Random, outputWidth: usize, scale: usize) Ra
         .scale = scale,
         .dx = 0,
         .dy = dy,
-        .length = 3,
+        .length = 10,
     };
 }
 

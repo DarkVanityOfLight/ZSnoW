@@ -78,15 +78,21 @@ pub fn spawnNewFlakes(
     i: usize,
     outputWidth: usize,
     scale: usize,
+    timeDelta: u32,
 ) usize {
+    const dt_seconds = @as(f64, @floatFromInt(timeDelta)) / 1000.0;
+    const probability = 1.0 - @exp(-0.12 * dt_seconds);
+
     var j = i;
     for (0..i) |_| {
-        if (rand.uintAtMost(u16, 1000) >= 999) {
+        if (rand.float(f64) < probability) {
+            // Create and append a flake.
             const flake = generateRandomFlake(rand, outputWidth, scale, alloc) catch continue;
             flakeArray.append(alloc, flake) catch {
                 flake.deinit();
                 continue;
             };
+            // Decrement the missing count only after successful insertion.
             j -= 1;
         }
     }

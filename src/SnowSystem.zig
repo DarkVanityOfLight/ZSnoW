@@ -52,6 +52,7 @@ pub fn update(self: *Self, width: usize, height: usize, time_delta: u32) void {
         self.missing_flakes + removed,
         width,
         self.settings.scale,
+        time_delta,
     );
 }
 

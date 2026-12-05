@@ -21,7 +21,7 @@ output: *Output,
 
 height: usize = 0,
 width: usize = 0,
-time: u32 = 0,
+time: ?u32 = null,
 scale: usize,
 
 pub fn init(compositor: *wl.Compositor, layer_shell: *zwlr.LayerShellV1, output: *Output, scale: i32) !Self {
@@ -132,8 +132,13 @@ fn frameCallback(cb: *wl.Callback, event: wl.Callback.Event, self: *Self) void {
     cb.destroy();
 
     // Calculate time between callbacks
+
     const currentTimeInMs = event.done.callback_data;
-    const timeDelta = currentTimeInMs -% (self.time);
+    const timeDelta = if (self.time) |previous|
+        currentTimeInMs -% previous
+    else
+        0;
+
     self.time = currentTimeInMs;
 
     self.output.particleSystem.update(self.width, self.height, timeDelta);
