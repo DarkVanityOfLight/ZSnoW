@@ -42,12 +42,13 @@ pub fn setName(self: *Self, name: [*:0]const u8) !void {
     self.name = replacement;
 }
 
-pub fn activate(self: *Self, compositor: *wl.Compositor, layer_shell: *zwlr.LayerShellV1) !void {
+pub fn activate(self: *Self, compositor: *wl.Compositor, layer_shell: *zwlr.LayerShellV1, layer: zwlr.LayerShellV1.Layer) !void {
     self.layer_surface = try LayerSurface.init(
         compositor,
         layer_shell,
         self,
         self.scale,
+        layer,
     );
     self.running = true;
     self.layer_surface.?.listenConfig();

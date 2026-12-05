@@ -206,7 +206,7 @@ fn addOutput(
 fn restartOutput(self: *Self, output: *Output) !void {
     // Deactivate old if exists
     output.deactivate();
-    try output.activate(self.compositor.?, self.layer_shell.?);
+    try output.activate(self.compositor.?, self.layer_shell.?, self.config.layer);
 
     output.particle_system.resetParticles();
 }

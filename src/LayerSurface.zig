@@ -24,7 +24,7 @@ width: usize = 0,
 time: ?u32 = null,
 scale: usize,
 
-pub fn init(compositor: *wl.Compositor, layer_shell: *zwlr.LayerShellV1, output: *Output, scale: i32) !Self {
+pub fn init(compositor: *wl.Compositor, layer_shell: *zwlr.LayerShellV1, output: *Output, scale: i32, layer: zwlr.LayerShellV1.Layer) !Self {
     // std.debug.assert(self.active_state == null);
 
     // Create a surface
@@ -41,7 +41,7 @@ pub fn init(compositor: *wl.Compositor, layer_shell: *zwlr.LayerShellV1, output:
     const layer_surface = try layer_shell.getLayerSurface(
         surface,
         output.wl_output,
-        zwlr.LayerShellV1.Layer.background,
+        layer,
         "ZSnoW",
     );
     errdefer layer_surface.destroy();

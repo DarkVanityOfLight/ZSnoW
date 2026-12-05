@@ -3,6 +3,7 @@ const std = @import("std");
 const zli = @import("zli");
 const CommandContext = @import("zli").CommandContext;
 const ParticleSettings = @import("ParticleSystem.zig").Settings;
+const Layer = @import("wayland").client.zwlr.LayerShellV1.Layer;
 
 const ExecFn = *const fn (ctx: CommandContext) anyerror!void;
 
@@ -16,6 +17,7 @@ n_particles: usize = 200,
 scale: usize = 1,
 color: u32 = 0xFFFFFF,
 t: ParticleType = .snow,
+layer: Layer = .background,
 
 const OptionError = error{
     InvalidScale,
@@ -66,6 +68,12 @@ pub fn parseCli(ctx: CommandContext) !Self {
         return OptionError.InvalidParticle;
     };
 
+    const layer_s = ctx.flag("layer", []const u8);
+    const layer = std.meta.stringToEnum(Layer, layer_s) orelse {
+        std.log.err("Invalid layer, must be background, bottom, top, overlay", .{});
+        return OptionError.InvalidParticle;
+    };
+
     return .{
         .ignored_outputs = outputs,
         .speed_multiplier = speed_multiplier,
@@ -73,6 +81,7 @@ pub fn parseCli(ctx: CommandContext) !Self {
         .scale = scale,
         .color = color,
         .t = t,
+        .layer = layer,
     };
 }
 
@@ -134,6 +143,13 @@ pub fn cliSetup(io: std.Io, gpa: std.mem.Allocator, stdin: *std.Io.Reader, stdou
         .description = "Particle type: snow or rain",
         .type = .String,
         .default_value = .{ .String = "snow" },
+    });
+
+    try root.addFlag(.{
+        .name = "layer",
+        .description = "The layer to draw snow on, background, bottom, top or overlay",
+        .type = .String,
+        .default_value = .{ .String = "background" },
     });
 
     try root.addCommands(&.{});
