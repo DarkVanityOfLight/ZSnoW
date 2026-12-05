@@ -52,6 +52,8 @@ pub fn init(compositor: *wl.Compositor, layer_shell: *zwlr.LayerShellV1, output:
         .right = true,
     });
     layer_surface.setSize(0, 0);
+    layer_surface.setExclusiveZone(-1);
+    layer_surface.setKeyboardInteractivity(.none);
 
     return .{
         .surface = surface,
