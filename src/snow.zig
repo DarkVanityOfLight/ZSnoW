@@ -197,10 +197,14 @@ fn renderFlakeToBuffer(flake: *const flakes.Flake, m: []u32, width: usize, scree
 }
 
 test "rendering scales positions and patterns and clips at logical edges" {
-    var flake = try flakes.Flake.init(&flakes.flake0, 2, 1, 0, 0, 0, 1, std.testing.allocator);
-    defer flake.deinit();
-    var items = [_]*flakes.Flake{&flake};
-    var array: FlakeArray = .{ .items = &items, .capacity = items.len };
+    var items = [_]flakes.Flake{
+        try flakes.Flake.init(&flakes.flake0, 2, 1, 0, 0, 0, 1, std.testing.allocator),
+    };
+    defer items[0].deinit();
+    // Borrow stack storage for rendering; only the flake owns allocations.
+    var array: FlakeArray = .empty;
+    array.items = &items;
+    array.capacity = items.len;
 
     // A 4x3 logical surface clips the right and bottom of this 3x3 pattern.
     const expected = [_]u32{

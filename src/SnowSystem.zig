@@ -81,7 +81,8 @@ fn checkParticleLifecycle(alloc: std.mem.Allocator) !void {
     const flake = try snow.generateRandomFlake(system.prng.random(), 1920, 1, alloc);
     system.flakes.appendAssumeCapacity(flake);
     // Expiration must free both the particle and its pattern allocations.
-    _ = snow.updateFlakes(&system.flakes, alloc, 1, 1000);
+    const removed = snow.updateFlakes(&system.flakes, 1, 1920, 1000);
+    try std.testing.expectEqual(@as(usize, 1), removed);
     try std.testing.expectEqual(@as(usize, 0), system.flakes.items.len);
 }
 
