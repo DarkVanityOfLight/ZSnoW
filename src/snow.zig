@@ -110,28 +110,82 @@ fn taintZ(color: u32, z: u8) u32 {
     return (alpha << 24) | (pr << 16) | (pg << 8) | pb;
 }
 
+// Check if a pixel is on in the pattern
+fn sample(flake: *const flakes.Flake, x: isize, y: isize, scale: usize) f64 {
+    if (x < 0 or y < 0) return 0;
+    const row = @as(usize, @intCast(y)) / scale;
+    const column = @as(usize, @intCast(x)) / scale;
+    if (row >= flake.pattern.pattern.len) return 0;
+    if (column >= flake.pattern.pattern[row].len) return 0;
+    return if (flake.pattern.pattern[row][column]) 1 else 0;
+}
+
+// Calculate the coverage of a pixel given, position x, y
+// fractional offsets u, v(x, y offset)
+// and the original flake mask
+fn coverage(flake: *const flakes.Flake, x: usize, y: usize, u: f64, v: f64, scale: usize) f64 {
+    const ix: isize = @intCast(x);
+    const iy: isize = @intCast(y);
+    const current = (1 - u) * (1 - v) * sample(flake, ix, iy, scale);
+    const left = u * (1 - v) * sample(flake, ix - 1, iy, scale);
+    const up = (1 - u) * v * sample(flake, ix, iy - 1, scale);
+    const upleft = u * v * sample(flake, ix - 1, iy - 1, scale);
+    return current + left + up + upleft;
+}
+
 // Simulation coordinates and pattern cells are logical units; width is in pixels.
-fn renderFlakeToBuffer(flake: *const flakes.Flake, m: []u32, width: usize, scale: usize, color: u32) void {
-    std.debug.assert(scale > 0);
+fn renderFlakeToBuffer(flake: *const flakes.Flake, m: []u32, width: usize, screenScale: usize, color: u32) void {
+    std.debug.assert(screenScale > 0);
     if (width == 0) return;
-    const tainted_color = taintZ(color, flake.z);
-    const coordinate = flake.normalizeCoordinates();
+
     const height = m.len / width;
 
-    for (flake.pattern.pattern, 0..) |row, row_num| {
-        for (row, 0..) |pv, column_num| {
-            if (!pv) continue;
+    const scale: f64 = @floatFromInt(screenScale);
+    const physicalX = flake.x * scale;
+    const physicalY = flake.y * scale;
 
-            const logical_x = coordinate.x + column_num;
-            const logical_y = coordinate.y + row_num;
-            if (logical_x >= width / scale or logical_y >= height / scale) continue;
+    const origin = .{
+        .x = @as(usize, @intFromFloat(physicalX)),
+        .y = @as(usize, @intFromFloat(physicalY)),
+    };
 
-            const x = logical_x * scale;
-            const y = logical_y * scale;
-            for (0..scale) |dy| {
-                const start = (y + dy) * width + x;
-                @memset(m[start..][0..scale], tainted_color);
+    const fractionalXOffset = physicalX - @floor(physicalX);
+    const fractionalYOffset = physicalY - @floor(physicalY);
+
+    // Calculate the region the pattern spans
+    const x0 = std.math.clamp(origin.x, 0, width);
+    const y0 = std.math.clamp(origin.y, 0, height);
+
+    const x1 = std.math.clamp(origin.x + flake.pattern.x_size * screenScale +
+        @as(usize, @intFromFloat(@ceil(fractionalXOffset))), 0, width);
+
+    const y1 = std.math.clamp(origin.y + flake.pattern.y_size * screenScale +
+        @as(usize, @intFromFloat(@ceil(fractionalYOffset))), 0, height);
+
+    for (y0..y1) |y| {
+        for (x0..x1) |x| {
+            const cov = coverage(
+                flake,
+                x - origin.x,
+                y - origin.y,
+                fractionalXOffset,
+                fractionalYOffset,
+                screenScale,
+            );
+
+            if (cov == 0) continue;
+
+            const tainted_color = taintZ(color, flake.z);
+            const alpha = @as(f64, @floatFromInt(tainted_color >> 24)) * cov / 255;
+            const dest = &m[y * width + x];
+            var blended: u32 = 0;
+            inline for (.{ 0, 8, 16, 24 }) |shift| {
+                const source_channel: f64 = @floatFromInt((tainted_color >> shift) & 255);
+                const dest_channel: f64 = @floatFromInt((dest.* >> shift) & 255);
+                const channel: u32 = @intFromFloat(@round(@min(255, source_channel * cov + dest_channel * (1 - alpha))));
+                blended |= channel << shift;
             }
+            dest.* = blended;
         }
     }
 }

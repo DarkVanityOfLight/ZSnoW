@@ -4,8 +4,8 @@ pub const Coordinates = struct { x: usize, y: usize };
 
 // zig fmt: off
 pub const FlakePattern = struct {
-    x_size: u16,
-    y_size: u16,
+    x_size: usize,
+    y_size: usize,
     pattern: []const []const bool,
     maxScale: ?usize, // Should this pattern be scaled and if yes how much
 };
@@ -165,10 +165,11 @@ pub const Flake = struct {
         flake.y = flake.y + dy;
     }
 
-    pub fn normalizeCoordinates(flake: *const Flake) Coordinates {
+    // Obtain the top left corner considering screen scaling
+    pub fn normalizeCoordinates(flake: *const Flake, screenScale: usize) Coordinates {
         const x: usize = @intFromFloat(flake.x);
         const y: usize = @intFromFloat(flake.y);
-        return Coordinates{ .x = x, .y = y };
+        return Coordinates{ .x = x * screenScale, .y = y * screenScale };
     }
 
     pub fn normalizeX(flake: *const Flake) usize {
