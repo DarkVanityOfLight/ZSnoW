@@ -5,11 +5,6 @@ I don't care about most features xsnow has, such as snow piling up or the santa 
 so they are not planned.
 
 
-## Disclaimer
-Since I'm new to zig and co, the code might contain alot of errors.
-For now I can't see any huge memory leaks or issues, but when I find some
-I will fix them, feel free to open an issue.
-
 
 ## Support
 Your wayland compositor has to support the `zwlr_layer_shell_v1` protocoll.
@@ -47,8 +42,6 @@ zsnow --type snow --particles 150 --scale 2 --ignore DP-1,HDMI-A-1
 | `--color` | Particle color as six hexadecimal digits (`RRGGBB`) | `FFFFFF` |
 | `--ignore` | Comma-separated output names to ignore | None |
 
-Use `zsnow --help` for help. The particle-count flag is now `--particles`,
-replacing `--nFlakes` and the intermediate `--nParticles` name.
 
 ## Compiling
 To build the project, you need the Zig compiler and a Wayland development environment installed. Here's how to get started:
