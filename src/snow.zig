@@ -126,17 +126,36 @@ fn sample(flake: *const flakes.Flake, x: isize, y: isize, scale: usize) f64 {
     return if (flake.pattern.pattern[row][column]) 1 else 0;
 }
 
-// Calculate the coverage of a pixel given, position x, y
-// fractional offsets u, v(x, y offset)
-// and the original flake mask
-fn coverage(flake: *const flakes.Flake, x: usize, y: usize, u: f64, v: f64, scale: usize) f64 {
-    const ix: isize = @intCast(x);
-    const iy: isize = @intCast(y);
-    const current = (1 - u) * (1 - v) * sample(flake, ix, iy, scale);
-    const left = u * (1 - v) * sample(flake, ix - 1, iy, scale);
-    const up = (1 - u) * v * sample(flake, ix, iy - 1, scale);
-    const upleft = u * v * sample(flake, ix - 1, iy - 1, scale);
-    return current + left + up + upleft;
+// A steeper falloff keeps more coverage on the two nearest pixels.
+// The slope at t=1 is 1/2 so the filter joins smoothly at pixel boundaries.
+fn outerWeight(t: f64) f64 {
+    const edge = 0.155;
+    const cube = t * t * t;
+    return cube * cube * (edge + (6 * edge - 0.5) * (1 - t));
+}
+
+fn weights(t: f64) [4]f64 {
+    const left = outerWeight(1 - t);
+    const right = outerWeight(t);
+    // Keep unit coverage and the exact subpixel center for offsets -1 to 2.
+    return .{ left, 1 - t - 2 * left + right, t - 2 * right + left, right };
+}
+
+fn coverage(flake: *const flakes.Flake, x: isize, y: isize, wx: [4]f64, wy: [4]f64, scale: usize) f64 {
+    var total: f64 = 0;
+    for (wy, 0..) |vertical, j| {
+        var row: f64 = 0;
+        for (wx, 0..) |horizontal, i| {
+            row += horizontal * sample(
+                flake,
+                x + 1 - @as(isize, @intCast(i)),
+                y + 1 - @as(isize, @intCast(j)),
+                scale,
+            );
+        }
+        total += vertical * row;
+    }
+    return total;
 }
 
 // Simulation coordinates and pattern cells are logical units; width is in pixels.
@@ -155,33 +174,27 @@ fn renderFlakeToBuffer(flake: *const flakes.Flake, m: []u32, width: usize, scree
         .y = @as(usize, @intFromFloat(physical_y)),
     };
 
-    const fractional_x_offset = physical_x - @floor(physical_x);
-    const fractional_y_offset = physical_y - @floor(physical_y);
+    const wx = weights(physical_x - @floor(physical_x));
+    const wy = weights(physical_y - @floor(physical_y));
+    const tainted_color = taintZ(color, flake.z);
 
-    // Calculate the region the pattern spans
-    const x0 = std.math.clamp(origin.x, 0, width);
-    const y0 = std.math.clamp(origin.y, 0, height);
-
-    const x1 = std.math.clamp(origin.x + flake.pattern.x_size * screen_scale +
-        @as(usize, @intFromFloat(@ceil(fractional_x_offset))), 0, width);
-
-    const y1 = std.math.clamp(origin.y + flake.pattern.y_size * screen_scale +
-        @as(usize, @intFromFloat(@ceil(fractional_y_offset))), 0, height);
+    const x0 = @min(width, origin.x -| 1);
+    const y0 = @min(height, origin.y -| 1);
+    const x1 = @min(width, origin.x + flake.pattern.x_size * screen_scale + 2);
+    const y1 = @min(height, origin.y + flake.pattern.y_size * screen_scale + 2);
 
     for (y0..y1) |y| {
         for (x0..x1) |x| {
             const cov = coverage(
                 flake,
-                x - origin.x,
-                y - origin.y,
-                fractional_x_offset,
-                fractional_y_offset,
+                @as(isize, @intCast(x)) - @as(isize, @intCast(origin.x)),
+                @as(isize, @intCast(y)) - @as(isize, @intCast(origin.y)),
+                wx,
+                wy,
                 screen_scale,
             );
-
             if (cov == 0) continue;
 
-            const tainted_color = taintZ(color, flake.z);
             const alpha = @as(f64, @floatFromInt(tainted_color >> 24)) * cov / 255;
             const dest = &m[y * width + x];
             var blended: u32 = 0;
@@ -221,7 +234,36 @@ test "rendering scales positions and patterns and clips at logical edges" {
         for (pixels, 0..) |pixel, i| {
             const logical_x = (i % width) / scale;
             const logical_y = (i / width) / scale;
-            try std.testing.expectEqual(expected[logical_y * 4 + logical_x], pixel);
+            // Even an isolated lit cell retains at least (2/3)^2 coverage.
+            try std.testing.expectEqual(expected[logical_y * 4 + logical_x] != 0, pixel >> 24 >= 110);
         }
     }
+}
+
+test "single pixel flake moves continuously with stable brightness" {
+    var flake = try flakes.Flake.init(&flakes.mc_flake2, 0, 0, 0, 0, 0, 1, std.testing.allocator);
+    defer flake.deinit();
+    var min_energy: f64 = std.math.inf(f64);
+    var max_energy: f64 = 0;
+    for (0..33) |step| {
+        const pos = 2 + @as(f64, @floatFromInt(step)) / 16;
+        flake.x = pos;
+        flake.y = pos;
+        var pixels: [49]u32 = @splat(0);
+        renderFlakeToBuffer(&flake, &pixels, 7, 1, 0xffffff);
+        var sum: f64 = 0;
+        var moment: f64 = 0;
+        var energy: f64 = 0;
+        for (pixels, 0..) |pixel, i| {
+            const alpha: f64 = @floatFromInt(pixel >> 24);
+            sum += alpha;
+            moment += alpha * @as(f64, @floatFromInt(i % 7));
+            energy += alpha * alpha;
+        }
+        try std.testing.expectApproxEqAbs(255.0, sum, 5.0);
+        try std.testing.expectApproxEqAbs(pos, moment / sum, 0.02);
+        min_energy = @min(min_energy, energy);
+        max_energy = @max(max_energy, energy);
+    }
+    try std.testing.expect(max_energy / min_energy < 1.2);
 }
