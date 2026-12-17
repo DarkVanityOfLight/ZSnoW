@@ -100,20 +100,10 @@ pub fn spawnNewFlakes(
     return j;
 }
 
-fn taintZ(color: u32, z: u8) u32 {
-    const alpha: u32 = 255 - @as(u32, z) / 2;
-    const shade: u32 = 255 - @as(u32, z) / 4;
-
-    const r = (color >> 16) & 0xff;
-    const g = (color >> 8) & 0xff;
-    const b = color & 0xff;
-
-    // Shade, then premultiply by alpha.
-    const pr = (r * shade / 255) * alpha / 255;
-    const pg = (g * shade / 255) * alpha / 255;
-    const pb = (b * shade / 255) * alpha / 255;
-
-    return (alpha << 24) | (pr << 16) | (pg << 8) | pb;
+fn depthOpacity(z: u8) f64 {
+    // Keep nearby flakes bright and fade distant ones by at most 10%.
+    const depth = @as(f64, @floatFromInt(z)) / 255.0;
+    return 1.0 - 0.10 * depth * depth;
 }
 
 // Check if a pixel is on in the pattern
@@ -176,7 +166,8 @@ fn renderFlakeToBuffer(flake: *const flakes.Flake, m: []u32, width: usize, scree
 
     const wx = weights(physical_x - @floor(physical_x));
     const wy = weights(physical_y - @floor(physical_y));
-    const tainted_color = taintZ(color, flake.z);
+    const opacity = depthOpacity(flake.z);
+    const source = 0xff000000 | color;
 
     const x0 = @min(width, origin.x -| 1);
     const y0 = @min(height, origin.y -| 1);
@@ -195,13 +186,14 @@ fn renderFlakeToBuffer(flake: *const flakes.Flake, m: []u32, width: usize, scree
             );
             if (cov == 0) continue;
 
-            const alpha = @as(f64, @floatFromInt(tainted_color >> 24)) * cov / 255;
+            // Premultiply once, after combining depth and subpixel coverage.
+            const alpha = opacity * cov;
             const dest = &m[y * width + x];
             var blended: u32 = 0;
             inline for (.{ 0, 8, 16, 24 }) |shift| {
-                const source_channel: f64 = @floatFromInt((tainted_color >> shift) & 255);
+                const source_channel: f64 = @floatFromInt((source >> shift) & 255);
                 const dest_channel: f64 = @floatFromInt((dest.* >> shift) & 255);
-                const channel: u32 = @intFromFloat(@round(@min(255, source_channel * cov + dest_channel * (1 - alpha))));
+                const channel: u32 = @intFromFloat(@round(source_channel * alpha + dest_channel * (1 - alpha)));
                 blended |= channel << shift;
             }
             dest.* = blended;
@@ -238,6 +230,29 @@ test "rendering scales positions and patterns and clips at logical edges" {
             try std.testing.expectEqual(expected[logical_y * 4 + logical_x] != 0, pixel >> 24 >= 110);
         }
     }
+}
+
+test "snow depth fades opacity while preserving white and custom colors" {
+    var flake = try flakes.Flake.init(&flakes.mc_flake2, 1.5, 1.5, 0, 0, 0, 4, std.testing.allocator);
+    defer flake.deinit();
+
+    // The center is fully covered even at this half-pixel offset.
+    const center = 3 * 7 + 3;
+    for ([_]u8{ 0, 125, 250 }, [_]u32{ 255, 249, 230 }) |z, alpha| {
+        flake.z = z;
+        var pixels: [49]u32 = @splat(0);
+        renderFlakeToBuffer(&flake, &pixels, 7, 1, 0xffffff);
+        try std.testing.expectEqual(alpha, pixels[center] >> 24);
+        for (pixels) |pixel| {
+            // Premultiplied white has equal channels, including at the edges.
+            try std.testing.expectEqual((pixel >> 24) * 0x01010101, pixel);
+        }
+    }
+
+    flake.z = 250;
+    var pixels: [49]u32 = @splat(0);
+    renderFlakeToBuffer(&flake, &pixels, 7, 1, 0xff8000);
+    try std.testing.expectEqual(@as(u32, 0xe6e67400), pixels[center]);
 }
 
 test "single pixel flake moves continuously with stable brightness" {
