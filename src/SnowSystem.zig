@@ -29,10 +29,6 @@ pub fn resetFlakes(self: *Self) void {
 }
 
 fn resetFlakesTo(self: *Self, to: usize) void {
-    for (self.flakes.items) |flake| {
-        flake.deinit();
-    }
-
     self.flakes.clearRetainingCapacity();
     self.missing_flakes = to;
 }
@@ -48,7 +44,6 @@ pub fn update(self: *Self, width: usize, height: usize, time_delta: u32) void {
     self.missing_flakes = snow.spawnNewFlakes(
         self.prng.random(),
         &self.flakes,
-        self.alloc,
         self.missing_flakes + removed,
         width,
         self.settings.scale,

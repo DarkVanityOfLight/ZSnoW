@@ -8,7 +8,7 @@ fn clearBuffer(buffer_mem: []u32) void {
 }
 
 // Float flakes
-pub fn generateRandomFlake(rand: std.Random, output_width: usize, scale: usize, alloc: std.mem.Allocator) !flakes.Flake {
+pub fn generateRandomFlake(rand: std.Random, output_width: usize, scale: usize) flakes.Flake {
     const flake_int = rand.uintAtMost(u8, flakes.flake_patterns.len - 1);
 
     const pattern = flakes.flake_patterns[flake_int];
@@ -24,18 +24,15 @@ pub fn generateRandomFlake(rand: std.Random, output_width: usize, scale: usize, 
     );
     const final_scale = random_scale * scale;
 
-    const flake = try flakes.Flake.init(
-        pattern,
-        @floatFromInt(rand.uintAtMost(usize, output_width)),
-        0,
-        std.math.clamp(rand.int(u8), 0, 250),
-        dy,
-        dx,
-        final_scale,
-        alloc,
-    );
-
-    return flake;
+    return flakes.Flake{
+        .pattern = pattern,
+        .x = @floatFromInt(rand.uintAtMost(usize, output_width)),
+        .y = 0,
+        .z = std.math.clamp(rand.int(u8), 0, 250),
+        .dy = dy,
+        .dx = dx,
+        .scale = final_scale,
+    };
 }
 
 pub fn updateFlakes(flake_array: *FlakeArray, height: usize, width: usize, time_delta: f64) usize {
@@ -54,8 +51,7 @@ pub fn updateFlakes(flake_array: *FlakeArray, height: usize, width: usize, time_
             flake.x >= @as(f64, @floatFromInt(width)) or
             flake.y >= @as(f64, @floatFromInt(height)))
         {
-            const removed_flake = flake_array.swapRemove(i);
-            removed_flake.deinit();
+            _ = flake_array.swapRemove(i);
             removed += 1;
         }
     }
@@ -74,7 +70,6 @@ pub fn renderFlakes(flake_array: *FlakeArray, buffer_mem: []u32, buffer_width: u
 pub fn spawnNewFlakes(
     rand: std.Random,
     flake_array: *FlakeArray,
-    alloc: std.mem.Allocator,
     i: usize,
     output_width: usize,
     scale: usize,
@@ -87,11 +82,8 @@ pub fn spawnNewFlakes(
     for (0..i) |_| {
         if (rand.float(f64) < probability) {
             // Create and append a flake.
-            const flake = generateRandomFlake(rand, output_width, scale, alloc) catch continue;
-            flake_array.append(alloc, flake) catch {
-                flake.deinit();
-                continue;
-            };
+            const flake = generateRandomFlake(rand, output_width, scale);
+            flake_array.appendAssumeCapacity(flake);
             // Decrement the missing count only after successful insertion.
             j -= 1;
         }
@@ -155,9 +147,11 @@ fn renderFlakeToBuffer(flake: *const flakes.Flake, m: []u32, width: usize, scree
 
     const height = m.len / width;
 
-    const scale: f64 = @floatFromInt(screen_scale);
-    const physical_x = flake.x * scale;
-    const physical_y = flake.y * scale;
+    const fscale: f64 = @floatFromInt(screen_scale);
+    const physical_x = flake.x * fscale;
+    const physical_y = flake.y * fscale;
+
+    const cell_scale = screen_scale * flake.scale;
 
     const origin = .{
         .x = @as(usize, @intFromFloat(physical_x)),
@@ -171,8 +165,16 @@ fn renderFlakeToBuffer(flake: *const flakes.Flake, m: []u32, width: usize, scree
 
     const x0 = @min(width, origin.x -| 1);
     const y0 = @min(height, origin.y -| 1);
-    const x1 = @min(width, origin.x + flake.pattern.x_size * screen_scale + 2);
-    const y1 = @min(height, origin.y + flake.pattern.y_size * screen_scale + 2);
+
+    const x1 = @min(
+        width,
+        origin.x + flake.pattern.x_size * cell_scale + 2,
+    );
+
+    const y1 = @min(
+        height,
+        origin.y + flake.pattern.y_size * cell_scale + 2,
+    );
 
     for (y0..y1) |y| {
         for (x0..x1) |x| {
@@ -182,7 +184,7 @@ fn renderFlakeToBuffer(flake: *const flakes.Flake, m: []u32, width: usize, scree
                 @as(isize, @intCast(y)) - @as(isize, @intCast(origin.y)),
                 wx,
                 wy,
-                screen_scale,
+                cell_scale,
             );
             if (cov == 0) continue;
 
