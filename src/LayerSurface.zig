@@ -137,7 +137,7 @@ fn frameCallback(cb: *wl.Callback, event: wl.Callback.Event, self: *Self) void {
 
     const current_time_in_ms = event.done.callback_data;
     const time_delta = if (self.time) |previous|
-        current_time_in_ms -% previous
+        @min(current_time_in_ms -% previous, 50)
     else
         0;
 
