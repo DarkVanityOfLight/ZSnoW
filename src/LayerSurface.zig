@@ -146,15 +146,16 @@ fn frameCallback(cb: *wl.Callback, event: wl.Callback.Event, self: *Self) void {
     self.output.particle_system.update(self.width, self.height, time_delta);
 
     // Work on the next frame if buffer is free
-    if (self.double_buffer.?.swap())
+    if (self.double_buffer.?.swap()) {
         self.output.particle_system.render(
             self.double_buffer.?.mem(),
             self.width,
             self.scale,
         ) catch return;
 
-    self.double_buffer.?.attach(self.surface);
-    self.surface.damage(0, 0, @intCast(self.width), @intCast(self.height));
+        self.double_buffer.?.attach(self.surface);
+        self.surface.damage(0, 0, @intCast(self.width), @intCast(self.height));
+    }
 
     self.requestFrame() catch |err| {
         std.log.err("Cannot schedule animation frame: {s}", .{@errorName(err)});
