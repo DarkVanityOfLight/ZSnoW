@@ -66,7 +66,8 @@ pub fn updateDrops(drop_array: *DropArray, height: usize, time_delta: f64) usize
 
         drop.move(drop.dx * time_delta, drop.dy * time_delta);
 
-        if (drop.normalizeY() >= height) {
+        // A large finite speed can move a drop beyond the range of usize.
+        if (drop.y >= @as(f64, @floatFromInt(height))) {
             _ = drop_array.swapRemove(i);
             removed += 1;
         }
@@ -144,6 +145,15 @@ fn renderDropToBuffer(drop: Raindrop, buffer: []u32, width: usize, scale: usize,
             @memset(buffer[start..][0..scale], tainted_color);
         }
     }
+}
+
+test "rain expires drops that move beyond integer coordinates" {
+    var drops: DropArray = .empty;
+    defer drops.deinit(std.testing.allocator);
+    var prng = std.Random.DefaultPrng.init(42);
+    try drops.append(std.testing.allocator, generateRandomDrop(prng.random(), 1920, 1));
+    try std.testing.expectEqual(@as(usize, 1), updateDrops(&drops, 1080, 16 * 1e30));
+    try std.testing.expectEqual(@as(usize, 0), drops.items.len);
 }
 
 test "rain clips at logical edges and scales pixels" {

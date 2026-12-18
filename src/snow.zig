@@ -203,12 +203,14 @@ fn renderFlakeToBuffer(flake: *const flakes.Flake, m: []u32, width: usize, scree
     }
 }
 
+fn testFlake(pattern: *const flakes.FlakePattern, x: f64, y: f64, scale: usize) flakes.Flake {
+    return .{ .pattern = pattern, .x = x, .y = y, .z = 0, .dx = 0, .dy = 0, .scale = scale };
+}
+
 test "rendering scales positions and patterns and clips at logical edges" {
     var items = [_]flakes.Flake{
-        try flakes.Flake.init(&flakes.flake0, 2, 1, 0, 0, 0, 1, std.testing.allocator),
+        testFlake(&flakes.flake0, 2, 1, 1),
     };
-    defer items[0].deinit();
-    // Borrow stack storage for rendering; only the flake owns allocations.
     var array: FlakeArray = .empty;
     array.items = &items;
     array.capacity = items.len;
@@ -235,8 +237,7 @@ test "rendering scales positions and patterns and clips at logical edges" {
 }
 
 test "snow depth fades opacity while preserving white and custom colors" {
-    var flake = try flakes.Flake.init(&flakes.mc_flake2, 1.5, 1.5, 0, 0, 0, 4, std.testing.allocator);
-    defer flake.deinit();
+    var flake = testFlake(&flakes.mc_flake2, 1.5, 1.5, 4);
 
     // The center is fully covered even at this half-pixel offset.
     const center = 3 * 7 + 3;
@@ -258,8 +259,7 @@ test "snow depth fades opacity while preserving white and custom colors" {
 }
 
 test "single pixel flake moves continuously with stable brightness" {
-    var flake = try flakes.Flake.init(&flakes.mc_flake2, 0, 0, 0, 0, 0, 1, std.testing.allocator);
-    defer flake.deinit();
+    var flake = testFlake(&flakes.mc_flake2, 0, 0, 1);
     var min_energy: f64 = std.math.inf(f64);
     var max_energy: f64 = 0;
     for (0..33) |step| {

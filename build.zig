@@ -85,7 +85,7 @@ pub fn build(b: *std.Build) void {
         }),
     });
     const run_tests = b.addRunArtifact(unit_tests);
-    const test_step = b.step("test", "Run particle and allocation lifecycle tests");
+    const test_step = b.step("test", "Run particle and CLI tests");
     test_step.dependOn(&run_tests.step);
     const rain_tests = b.addTest(.{
         .root_module = b.createModule(.{
@@ -95,4 +95,24 @@ pub fn build(b: *std.Build) void {
         }),
     });
     test_step.dependOn(&b.addRunArtifact(rain_tests).step);
+
+    // Exercise zli's conversions as well as our validation, without a desktop.
+    for ([_][2][]const u8{
+        .{ "--particles", "-1" },
+        .{ "--scale", "-1" },
+        .{ "--scale", "0" },
+        .{ "--speed", "0" },
+        .{ "--speed", "-1" },
+        .{ "--speed", "nan" },
+        .{ "--speed", "inf" },
+        .{ "--speed", "1e100" },
+    }) |args| {
+        const check = b.addRunArtifact(exe);
+        check.addArgs(&args);
+        check.removeEnvironmentVariable("WAYLAND_SOCKET");
+        check.setEnvironmentVariable("WAYLAND_DISPLAY", "/dev/null");
+        check.expectExitCode(1);
+        check.expectStdErrMatch(args[0]);
+        test_step.dependOn(&check.step);
+    }
 }

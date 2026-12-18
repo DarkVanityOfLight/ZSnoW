@@ -23,29 +23,32 @@ const OptionError = error{
     InvalidScale,
     InvalidSpeed,
     InvalidColor,
+    InvalidParticleCount,
     InvalidParticle,
+    InvalidLayer,
 };
 
 pub fn parseCli(ctx: CommandContext) !Self {
     const s = ctx.flag("ignore", []const u8);
     const outputs = std.mem.tokenizeScalar(u8, s, ',');
 
-    const speed_multiplier_s = ctx.flag("speed", []const u8);
-    const speed_multiplier = std.fmt.parseFloat(f32, speed_multiplier_s) catch {
-        std.log.err("Invalid speed argument {s} is not a float", .{speed_multiplier_s});
-        return OptionError.InvalidSpeed;
-    };
-
-    if (speed_multiplier <= 0 or std.math.isNan(speed_multiplier)) {
-        std.log.err("Invalid speed argument {s} is non positive or NaN", .{speed_multiplier_s});
+    const speed_text = ctx.flag("speed", []const u8);
+    const speed_multiplier = std.fmt.parseFloat(f32, speed_text) catch std.math.nan(f32);
+    if (!std.math.isFinite(speed_multiplier) or speed_multiplier <= 0) {
+        std.log.err("--speed must be a positive finite number, got '{s}'", .{speed_text});
         return OptionError.InvalidSpeed;
     }
 
-    const n_particles = ctx.flag("particles", usize);
+    // zli stores integer flags as i32. Validate before converting to usize.
+    const n_particles = ctx.flag("particles", i32);
+    if (n_particles < 0) {
+        std.log.err("--particles must be at least 0, got {d}", .{n_particles});
+        return OptionError.InvalidParticleCount;
+    }
 
-    const scale = ctx.flag("scale", usize);
-    if (scale == 0) {
-        std.log.err("Scale needs to be >= 1", .{});
+    const scale = ctx.flag("scale", i32);
+    if (scale < 1) {
+        std.log.err("--scale must be at least 1, got {d}", .{scale});
         return OptionError.InvalidScale;
     }
 
@@ -70,15 +73,15 @@ pub fn parseCli(ctx: CommandContext) !Self {
 
     const layer_s = ctx.flag("layer", []const u8);
     const layer = std.meta.stringToEnum(Layer, layer_s) orelse {
-        std.log.err("Invalid layer, must be background, bottom, top, overlay", .{});
-        return OptionError.InvalidParticle;
+        std.log.err("--layer must be background, bottom, top or overlay, got '{s}'", .{layer_s});
+        return OptionError.InvalidLayer;
     };
 
     return .{
         .ignored_outputs = outputs,
         .speed_multiplier = speed_multiplier,
-        .n_particles = n_particles,
-        .scale = scale,
+        .n_particles = @intCast(n_particles),
+        .scale = @intCast(scale),
         .color = color,
         .t = t,
         .layer = layer,
@@ -112,14 +115,14 @@ pub fn cliSetup(io: std.Io, gpa: std.mem.Allocator, stdin: *std.Io.Reader, stdou
 
     try root.addFlag(.{
         .name = "speed",
-        .description = "Particle speed multiplier (positive number)",
+        .description = "Particle speed multiplier (positive finite number)",
         .type = .String,
         .default_value = .{ .String = "1.0" },
     });
 
     try root.addFlag(.{
         .name = "particles",
-        .description = "Maximum number of particles per output",
+        .description = "Maximum number of particles per output (integer >= 0)",
         .type = .Int,
         .default_value = .{ .Int = 200 },
     });
@@ -147,7 +150,7 @@ pub fn cliSetup(io: std.Io, gpa: std.mem.Allocator, stdin: *std.Io.Reader, stdou
 
     try root.addFlag(.{
         .name = "layer",
-        .description = "The layer to draw snow on, background, bottom, top or overlay",
+        .description = "Layer for particles (background, bottom, top or overlay)",
         .type = .String,
         .default_value = .{ .String = "background" },
     });
