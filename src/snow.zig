@@ -108,17 +108,20 @@ fn sample(flake: *const flakes.Flake, x: isize, y: isize, scale: usize) f64 {
     return if (flake.pattern.pattern[row][column]) 1 else 0;
 }
 
-// A steeper falloff keeps more coverage on the two nearest pixels.
-// The slope at t=1 is 1/2 so the filter joins smoothly at pixel boundaries.
-fn outerWeight(t: f64) f64 {
+// Keep the same sharpness at integer positions. A radius of 4 * edge
+// gives slope -1/2 there, so neighboring pixels join smoothly.
+fn outerWeight(distance: f64) f64 {
     const edge = 0.155;
-    const cube = t * t * t;
-    return cube * cube * (edge + (6 * edge - 0.5) * (1 - t));
+    const d = @min(1.0, distance / (4 * edge));
+    const remaining = 1 - d;
+    // Spread the change more evenly across the step without changing the
+    // value or slope at either end of the quadratic falloff.
+    return edge * remaining * remaining * (1 + 2 * d * d * remaining);
 }
 
 fn weights(t: f64) [4]f64 {
-    const left = outerWeight(1 - t);
-    const right = outerWeight(t);
+    const left = outerWeight(t);
+    const right = outerWeight(1 - t);
     // Keep unit coverage and the exact subpixel center for offsets -1 to 2.
     return .{ left, 1 - t - 2 * left + right, t - 2 * right + left, right };
 }
@@ -256,6 +259,35 @@ test "snow depth fades opacity while preserving white and custom colors" {
     var pixels: [49]u32 = @splat(0);
     renderFlakeToBuffer(&flake, &pixels, 7, 1, 0xff8000);
     try std.testing.expectEqual(@as(u32, 0xe6e67400), pixels[center]);
+}
+
+test "equal sideways steps produce similar changes across pixel boundaries" {
+    for ([_]*const flakes.FlakePattern{ &flakes.mc_flake2, &flakes.flake0, &flakes.flake1 }) |pattern| {
+        var flake = testFlake(pattern, 2, 2, 1);
+        var previous: [16 * 16]u32 = @splat(0);
+        renderFlakeToBuffer(&flake, &previous, 16, 1, 0xffffff);
+
+        // A correct center of mass can still hide a pause followed by a jump.
+        // Compare how much the full opacity profile changes at each 1/8 px step.
+        var smallest = std.math.inf(f64);
+        var largest: f64 = 0;
+        for (0..16) |_| {
+            flake.move(0.125, 0);
+            var pixels: [16 * 16]u32 = @splat(0);
+            renderFlakeToBuffer(&flake, &pixels, 16, 1, 0xffffff);
+            var change: f64 = 0;
+            for (previous, pixels) |a, b| {
+                const delta = @as(f64, @floatFromInt(a >> 24)) - @as(f64, @floatFromInt(b >> 24));
+                change += delta * delta;
+            }
+            const distance = @sqrt(change);
+            smallest = @min(smallest, distance);
+            largest = @max(largest, distance);
+            previous = pixels;
+        }
+        try std.testing.expect(smallest > 0);
+        try std.testing.expect(largest < 1.4 * smallest);
+    }
 }
 
 test "single pixel flake moves continuously with stable brightness" {
