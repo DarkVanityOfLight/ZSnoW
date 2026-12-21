@@ -36,10 +36,11 @@ zsnow --type snow --particles 150 --scale 2 --ignore DP-1,HDMI-A-1
 | Option | Description | Default |
 |--------|-------------|---------|
 | `--type` | Particle type: `snow` or `rain` | `snow` |
-| `--particles` | Maximum number of particles per output | `200` |
-| `--speed` | Positive particle speed multiplier | `1.0` |
+| `--particles` | Maximum number of particles per output (integer >= 0) | `200` |
+| `--speed` | Positive, finite particle speed multiplier | `1.0` |
 | `--scale` | Snowflake size multiplier, integer >= 1 (snow only) | `1` |
 | `--color` | Particle color as six hexadecimal digits (`RRGGBB`) | `FFFFFF` |
+| `--layer` | Wayland layer (`background`, `bottom`, `top` or `overlay`) | `background` |
 | `--ignore` | Comma-separated output names to ignore | None |
 
 
